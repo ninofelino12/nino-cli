@@ -52,6 +52,9 @@ func geminiKey() string {
 	if v := os.Getenv("GEMINI_API_KEY"); v != "" {
 		return v
 	}
+	if v := config.EnvFileValue("GEMINI_API_KEY"); v != "" {
+		return v
+	}
 	return ""
 }
 

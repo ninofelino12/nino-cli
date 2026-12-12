@@ -90,9 +90,10 @@ func generateCrudPromptText(db *sql.DB, schema string) (string, error) {
 	}
 
 	var b strings.Builder
-	b.WriteString("You are an expert full-stack developer. Generate separate CRUD pages (list, create, edit, delete) for each table in the schema below.\n")
+	b.WriteString("You are an expert full-stack developer. Generate a Go backend with REST API endpoints and separate CRUD pages (list, create, edit, delete) for each table in the schema below.\n")
 	b.WriteString("For a parent table that has one-to-many children, include management of its child records on the same or linked pages.\n")
-	b.WriteString("Use the columns and relationships below. Add validation, loading states, and clear error messages.\n\n")
+	b.WriteString("Use the columns and relationships below. Add validation, loading states, and clear error messages.\n")
+	b.WriteString("Backend requirements: use Go (net/http or gin), PostgreSQL via database/sql, expose CRUD API, and keep handlers testable.\n\n")
 	fmt.Fprintf(&b, "Schema: %s\n\n", schema)
 
 	for _, t := range tables {
@@ -136,6 +137,6 @@ func generateCrudPromptText(db *sql.DB, schema string) (string, error) {
 	fmt.Fprintf(&b, "- Endpoint: POST http://%s:8080/crud\n", ip)
 	b.WriteString("- Request body JSON: {\"schema\":\"public\", \"table\":\"<table>\", \"action\":\"list|get|create|update|delete\", \"id\":<id>, \"data\":{...}, \"limit\":100}\n")
 	b.WriteString("- Use this single API for all CRUD operations in the generated pages.\n\n")
-	b.WriteString("Output: one page per table, plus nested management for each one-to-many relation.\n")
+	b.WriteString("Output: Go backend (handlers, routes, models) plus one page per table, plus nested management for each one-to-many relation.\n")
 	return b.String(), nil
 }

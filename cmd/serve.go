@@ -469,6 +469,21 @@ function appendGeminiMsg(role, text){
   div.style.margin = '6px 0';
   div.style.whiteSpace = 'pre-wrap';
   div.innerHTML = '<b>' + (role==='user'?'You':'Gemini') + ':</b> ' + escapeHtml(text);
+  const actions = document.createElement('div');
+  actions.style.marginTop = '4px';
+  const copyBtn = document.createElement('button');
+  copyBtn.textContent = 'Copy';
+  copyBtn.style.fontSize = '0.8rem';
+  copyBtn.style.padding = '2px 6px';
+  copyBtn.onclick = async () => { try { await navigator.clipboard.writeText(text); } catch(e){} };
+  const shareBtn = document.createElement('button');
+  shareBtn.textContent = 'Share';
+  shareBtn.style.fontSize = '0.8rem';
+  shareBtn.style.padding = '2px 6px';
+  shareBtn.onclick = async () => { if(navigator.share){ try { await navigator.share({text}); } catch(e){} } else { try { await navigator.clipboard.writeText(text); } catch(e){} } };
+  actions.appendChild(copyBtn);
+  actions.appendChild(shareBtn);
+  div.appendChild(actions);
   box.appendChild(div);
   box.scrollTop = box.scrollHeight;
 }
@@ -479,7 +494,23 @@ function appendGeminiCmd(cmd, output, code){
   div.style.fontFamily = 'monospace';
   div.style.fontSize = '0.85rem';
   div.style.whiteSpace = 'pre-wrap';
+  const full = 'cmd: ' + cmd + '\nexit: ' + code + '\n' + (output||'');
   div.innerHTML = '<b>cmd:</b> ' + escapeHtml(cmd) + '\n<b>exit:</b> ' + code + '\n' + escapeHtml(output||'');
+  const actions = document.createElement('div');
+  actions.style.marginTop = '4px';
+  const copyBtn = document.createElement('button');
+  copyBtn.textContent = 'Copy';
+  copyBtn.style.fontSize = '0.8rem';
+  copyBtn.style.padding = '2px 6px';
+  copyBtn.onclick = async () => { try { await navigator.clipboard.writeText(full); } catch(e){} };
+  const shareBtn = document.createElement('button');
+  shareBtn.textContent = 'Share';
+  shareBtn.style.fontSize = '0.8rem';
+  shareBtn.style.padding = '2px 6px';
+  shareBtn.onclick = async () => { if(navigator.share){ try { await navigator.share({text: full}); } catch(e){} } else { try { await navigator.clipboard.writeText(full); } catch(e){} } };
+  actions.appendChild(copyBtn);
+  actions.appendChild(shareBtn);
+  div.appendChild(actions);
   box.appendChild(div);
   box.scrollTop = box.scrollHeight;
 }

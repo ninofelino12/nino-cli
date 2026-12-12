@@ -66,66 +66,68 @@ func Load() (Config, string, error) {
 	return cfg, path, nil
 }
 
-// applyEnvFallback fills empty config values from environment variables and .env file.
-// This lets the Neon (and other) database URL be obtained from .env when it is
-// not stored in the config file.
+// applyEnvFallback fills config values from environment variables and .env file.
+// .env (and env vars) take precedence over stored config so all keys are read
+// from .env as the single source of truth.
 func applyEnvFallback(cfg *Config) {
-	if cfg.Neon == "" {
-		if v := os.Getenv("NEON_DATABASE_URL"); v != "" {
-			cfg.Neon = v
-		} else if v := os.Getenv("DATABASE_URL"); v != "" {
-			cfg.Neon = v
-		} else if v := envFileValue("NEON_DATABASE_URL"); v != "" {
-			cfg.Neon = v
-		} else if v := envFileValue("DATABASE_URL"); v != "" {
-			cfg.Neon = v
-		}
+	if v := os.Getenv("NEON_DATABASE_URL"); v != "" {
+		cfg.Neon = v
+	} else if v := os.Getenv("DATABASE_URL"); v != "" {
+		cfg.Neon = v
+	} else if v := envFileValue("NEON_DATABASE_URL"); v != "" {
+		cfg.Neon = v
+	} else if v := envFileValue("DATABASE_URL"); v != "" {
+		cfg.Neon = v
 	}
-	if cfg.Firebase == "" {
-		if v := os.Getenv("FIREBASE_CONFIG"); v != "" {
-			cfg.Firebase = v
-		} else if v := envFileValue("FIREBASE_CONFIG"); v != "" {
-			cfg.Firebase = v
-		}
+	if v := os.Getenv("FIREBASE_CONFIG"); v != "" {
+		cfg.Firebase = v
+	} else if v := envFileValue("FIREBASE_CONFIG"); v != "" {
+		cfg.Firebase = v
 	}
-	if cfg.Gemini == "" {
-		if v := os.Getenv("GEMINI_API_KEY"); v != "" {
-			cfg.Gemini = v
-		} else if v := envFileValue("GEMINI_API_KEY"); v != "" {
-			cfg.Gemini = v
-		}
+	if v := os.Getenv("GEMINI_API_KEY"); v != "" {
+		cfg.Gemini = v
+	} else if v := envFileValue("GEMINI_API_KEY"); v != "" {
+		cfg.Gemini = v
 	}
-	if cfg.Discord == "" {
-		if v := os.Getenv("DISCORD_WEBHOOK_URL"); v != "" {
-			cfg.Discord = v
-		} else if v := envFileValue("DISCORD_WEBHOOK_URL"); v != "" {
-			cfg.Discord = v
-		}
+	if v := os.Getenv("DISCORD_WEBHOOK_URL"); v != "" {
+		cfg.Discord = v
+	} else if v := envFileValue("DISCORD_WEBHOOK_URL"); v != "" {
+		cfg.Discord = v
 	}
 }
 
+// EnvFileValue reads a value from .env files (exported for reuse).
+func EnvFileValue(key string) string {
+	return envFileValue(key)
+}
+
 func envFileValue(key string) string {
-	data, err := os.ReadFile(".env")
-	if err != nil {
-		return ""
+	paths := []string{".env"}
+	if home, err := os.UserHomeDir(); err == nil {
+		paths = append(paths, filepath.Join(home, ".nino-cli", ".env"), filepath.Join(home, ".env"))
 	}
-	for _, line := range strings.Split(string(data), "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") {
+	for _, p := range paths {
+		data, err := os.ReadFile(p)
+		if err != nil {
 			continue
 		}
-		if idx := strings.Index(line, "="); idx >= 0 {
-			k := strings.TrimSpace(line[:idx])
-			v := strings.TrimSpace(line[idx+1:])
-			v = strings.Trim(v, "\"'")
-			if k == key {
-				return v
+		for _, line := range strings.Split(string(data), "\n") {
+			line = strings.TrimSpace(line)
+			if line == "" || strings.HasPrefix(line, "#") {
+				continue
+			}
+			if idx := strings.Index(line, "="); idx >= 0 {
+				k := strings.TrimSpace(line[:idx])
+				v := strings.TrimSpace(line[idx+1:])
+				v = strings.Trim(v, "\"'")
+				if k == key {
+					return v
+				}
 			}
 		}
 	}
 	return ""
 }
-
 // Save writes the config to the given path (or the last loaded path).
 func Save(cfg Config, path string) error {
 	if path == "" {

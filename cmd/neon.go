@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -148,21 +149,27 @@ func resolveNeonDSN() string {
 }
 
 func dotenvValue(key string) string {
-	data, err := os.ReadFile(".env")
-	if err != nil {
-		return ""
+	paths := []string{".env"}
+	if home, err := os.UserHomeDir(); err == nil {
+		paths = append(paths, filepath.Join(home, ".nino-cli", ".env"), filepath.Join(home, ".env"))
 	}
-	for _, line := range strings.Split(string(data), "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") {
+	for _, p := range paths {
+		data, err := os.ReadFile(p)
+		if err != nil {
 			continue
 		}
-		if idx := strings.Index(line, "="); idx >= 0 {
-			k := strings.TrimSpace(line[:idx])
-			v := strings.TrimSpace(line[idx+1:])
-			v = strings.Trim(v, "\"'")
-			if k == key {
-				return v
+		for _, line := range strings.Split(string(data), "\n") {
+			line = strings.TrimSpace(line)
+			if line == "" || strings.HasPrefix(line, "#") {
+				continue
+			}
+			if idx := strings.Index(line, "="); idx >= 0 {
+				k := strings.TrimSpace(line[:idx])
+				v := strings.TrimSpace(line[idx+1:])
+				v = strings.Trim(v, "\"'")
+				if k == key {
+					return v
+				}
 			}
 		}
 	}
@@ -205,38 +212,58 @@ var neonDataCmd = &cobra.Command{
 	},
 }
 
+var crudPromptSchema string
+
+func runCrudPrompt(cmd *cobra.Command, args []string) error {
+	schema := "public"
+	if crudPromptSchema != "" {
+		schema = crudPromptSchema
+	}
+	if len(args) > 0 {
+		schema = args[0]
+	}
+	if schema == "" {
+		schema = "public"
+	}
+	db, err := neon.Open(resolveNeonDSN())
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	text, err := generateCrudPromptText(db, schema)
+	if err != nil {
+		return err
+	}
+	fmt.Print(text)
+	return nil
+}
+
 var neonCrudPromptCmd = &cobra.Command{
 	Use:     "crudprompt [schema]",
-	Aliases: []string{"crud-prompt", "prompt-crud", "crudprompt"},
+	Aliases: []string{"crud-prompt", "prompt-crud"},
 	Short:   "Generate an AI prompt for CRUD pages per table",
-	RunE: func(cmd *cobra.Command, args []string) error {
-		schema := "public"
-		if len(args) > 0 {
-			schema = args[0]
-		}
-		db, err := neon.Open(resolveNeonDSN())
-		if err != nil {
-			return err
-		}
-		defer db.Close()
+	RunE:    runCrudPrompt,
+}
 
-		text, err := generateCrudPromptText(db, schema)
-		if err != nil {
-			return err
-		}
-		fmt.Print(text)
-		return nil
-	},
+var crudPromptCmd = &cobra.Command{
+	Use:     "crudprompt [schema]",
+	Aliases: []string{"crud-prompt", "prompt-crud"},
+	Short:   "Generate an AI prompt for CRUD pages per table",
+	RunE:    runCrudPrompt,
 }
 
 func init() {
 	neonCmd.PersistentFlags().StringVar(&neonDSNFlag, "dsn", "", "Neon database URL (overrides stored env)")
 	neonOneToManyCmd.Flags().StringVar(&neonOneToManySchema, "schema", "", "Schema to inspect (default public)")
 	neonDataCmd.Flags().IntVar(&neonDataLimit, "limit", 100, "Max rows to show (0 = all)")
+	neonCrudPromptCmd.Flags().StringVar(&crudPromptSchema, "schema", "", "Schema to inspect (default public)")
+	crudPromptCmd.Flags().StringVar(&crudPromptSchema, "schema", "", "Schema to inspect (default public)")
 	neonCmd.AddCommand(neonSchemaCmd)
 	neonCmd.AddCommand(neonTablesCmd)
 	neonCmd.AddCommand(neonDataCmd)
 	neonCmd.AddCommand(neonCrudPromptCmd)
 	neonCmd.AddCommand(neonOneToManyCmd)
 	rootCmd.AddCommand(neonCmd)
+	rootCmd.AddCommand(crudPromptCmd)
 }
