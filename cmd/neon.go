@@ -13,6 +13,7 @@ import (
 
 var neonDSNFlag string
 var neonOneToManySchema string
+var neonDataLimit int
 
 var neonCmd = &cobra.Command{
 	Use:   "neon [value]",
@@ -168,11 +169,74 @@ func dotenvValue(key string) string {
 	return ""
 }
 
+var neonDataCmd = &cobra.Command{
+	Use:     "data [schema] [table]",
+	Aliases: []string{"rows", "select", "contents", "show-table", "tabledata"},
+	Short:   "Show rows of a Neon table",
+	Args:    cobra.RangeArgs(1, 2),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		schema := "public"
+		table := ""
+		if len(args) == 1 {
+			table = args[0]
+		} else {
+			schema = args[0]
+			table = args[1]
+		}
+		db, err := neon.Open(resolveNeonDSN())
+		if err != nil {
+			return err
+		}
+		defer db.Close()
+		cols, rows, err := neon.QueryRows(db, schema, table, neonDataLimit)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("Table %q (schema %q), %d row(s):\n", table, schema, len(rows))
+		if len(cols) == 0 {
+			return nil
+		}
+		// Header
+		fmt.Println(strings.Join(cols, "\t"))
+		for _, r := range rows {
+			fmt.Println(strings.Join(r, "\t"))
+		}
+		return nil
+	},
+}
+
+var neonCrudPromptCmd = &cobra.Command{
+	Use:     "crudprompt [schema]",
+	Aliases: []string{"crud-prompt", "prompt-crud", "crudprompt"},
+	Short:   "Generate an AI prompt for CRUD pages per table",
+	RunE: func(cmd *cobra.Command, args []string) error {
+		schema := "public"
+		if len(args) > 0 {
+			schema = args[0]
+		}
+		db, err := neon.Open(resolveNeonDSN())
+		if err != nil {
+			return err
+		}
+		defer db.Close()
+
+		text, err := generateCrudPromptText(db, schema)
+		if err != nil {
+			return err
+		}
+		fmt.Print(text)
+		return nil
+	},
+}
+
 func init() {
 	neonCmd.PersistentFlags().StringVar(&neonDSNFlag, "dsn", "", "Neon database URL (overrides stored env)")
 	neonOneToManyCmd.Flags().StringVar(&neonOneToManySchema, "schema", "", "Schema to inspect (default public)")
+	neonDataCmd.Flags().IntVar(&neonDataLimit, "limit", 100, "Max rows to show (0 = all)")
 	neonCmd.AddCommand(neonSchemaCmd)
 	neonCmd.AddCommand(neonTablesCmd)
+	neonCmd.AddCommand(neonDataCmd)
+	neonCmd.AddCommand(neonCrudPromptCmd)
 	neonCmd.AddCommand(neonOneToManyCmd)
 	rootCmd.AddCommand(neonCmd)
 }

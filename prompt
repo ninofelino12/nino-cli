@@ -1,0 +1,208 @@
+You are an expert full-stack developer. Generate separate CRUD pages (list, create, edit, delete) for each table in the schema below.
+For a parent table that has one-to-many children, include management of its child records on the same or linked pages.
+Use the columns and relationships below. Add validation, loading states, and clear error messages.
+
+Schema: public
+
+Table: appointments
+Columns:
+  - id: integer (primary key)
+  - property_id: integer (nullable)
+  - client_id: integer (nullable)
+  - agent_id: integer (nullable)
+  - appointment_date: timestamp without time zone
+  - status: character varying
+  - user_id: integer (nullable)
+  - created_at: timestamp without time zone (nullable)
+  - updated_at: timestamp without time zone (nullable)
+Foreign keys to: properties, users
+
+Table: categories
+Columns:
+  - id: integer (primary key)
+  - name: character varying
+  - description: text (nullable)
+  - created_at: timestamp with time zone (nullable)
+One-to-many children: products
+
+Table: customers
+Columns:
+  - id: integer (primary key)
+  - name: character varying
+  - phone: character varying (nullable)
+  - email: character varying (nullable)
+  - points: integer (nullable)
+  - created_at: timestamp with time zone (nullable)
+One-to-many children: transactions
+
+Table: diagrams
+Columns:
+  - id: bigint (primary key)
+  - title: text
+  - code: text
+  - created_at: timestamp with time zone
+  - updated_at: timestamp with time zone
+
+Table: log_entries
+Columns:
+  - id: integer (primary key)
+  - path: text
+  - payload: jsonb (nullable)
+  - created_at: timestamp with time zone (nullable)
+
+Table: pos_categories
+Columns:
+  - id: integer (primary key)
+  - name: character varying
+  - description: text (nullable)
+  - created_at: timestamp with time zone (nullable)
+One-to-many children: pos_products
+
+Table: pos_customers
+Columns:
+  - id: integer (primary key)
+  - name: character varying
+  - phone: character varying (nullable)
+  - email: character varying (nullable)
+  - points: integer (nullable)
+  - created_at: timestamp with time zone (nullable)
+One-to-many children: pos_transactions
+
+Table: pos_products
+Columns:
+  - id: integer (primary key)
+  - category_id: integer (nullable)
+  - name: character varying
+  - sku: character varying
+  - barcode: character varying (nullable)
+  - purchase_price: numeric
+  - selling_price: numeric
+  - stock: integer
+  - image_url: text (nullable)
+  - created_at: timestamp with time zone (nullable)
+  - updated_at: timestamp with time zone (nullable)
+One-to-many children: pos_transaction_items
+Foreign keys to: pos_categories
+
+Table: pos_transaction_items
+Columns:
+  - id: integer (primary key)
+  - transaction_id: integer (nullable)
+  - product_id: integer (nullable)
+  - product_name: character varying
+  - quantity: integer
+  - price: numeric
+  - subtotal: numeric
+Foreign keys to: pos_products, pos_transactions
+
+Table: pos_transactions
+Columns:
+  - id: integer (primary key)
+  - invoice_number: character varying
+  - user_id: integer (nullable)
+  - customer_id: integer (nullable)
+  - subtotal: numeric
+  - discount: numeric (nullable)
+  - tax: numeric (nullable)
+  - total_amount: numeric
+  - payment_method: character varying
+  - amount_paid: numeric
+  - change_amount: numeric
+  - created_at: timestamp with time zone (nullable)
+One-to-many children: pos_transaction_items
+Foreign keys to: pos_customers, pos_users
+
+Table: pos_users
+Columns:
+  - id: integer (primary key)
+  - name: character varying
+  - email: character varying
+  - password_hash: character varying
+  - role: character varying
+  - created_at: timestamp with time zone (nullable)
+One-to-many children: pos_transactions
+
+Table: products
+Columns:
+  - id: integer (primary key)
+  - category_id: integer (nullable)
+  - name: character varying
+  - sku: character varying
+  - barcode: character varying (nullable)
+  - purchase_price: numeric
+  - selling_price: numeric
+  - stock: integer
+  - image_url: text (nullable)
+  - created_at: timestamp with time zone (nullable)
+  - updated_at: timestamp with time zone (nullable)
+One-to-many children: transaction_items
+Foreign keys to: categories
+
+Table: properties
+Columns:
+  - id: integer (primary key)
+  - title: character varying
+  - description: text (nullable)
+  - price: numeric
+  - address: character varying
+  - bedrooms: integer (nullable)
+  - bathrooms: integer (nullable)
+  - square_feet: integer (nullable)
+  - user_id: integer (nullable)
+  - created_at: timestamp without time zone (nullable)
+  - updated_at: timestamp without time zone (nullable)
+One-to-many children: sales, appointments
+Foreign keys to: users
+
+Table: sales
+Columns:
+  - id: integer (primary key)
+  - property_id: integer (nullable)
+  - buyer_id: integer (nullable)
+  - seller_id: integer (nullable)
+  - sale_price: numeric
+  - sale_date: date
+  - user_id: integer (nullable)
+  - created_at: timestamp without time zone (nullable)
+  - updated_at: timestamp without time zone (nullable)
+Foreign keys to: properties, users
+
+Table: transaction_items
+Columns:
+  - id: integer (primary key)
+  - transaction_id: integer (nullable)
+  - product_id: integer (nullable)
+  - product_name: character varying
+  - quantity: integer
+  - price: numeric
+  - subtotal: numeric
+Foreign keys to: products, transactions
+
+Table: transactions
+Columns:
+  - id: integer (primary key)
+  - invoice_number: character varying
+  - user_id: integer (nullable)
+  - customer_id: integer (nullable)
+  - subtotal: numeric
+  - discount: numeric (nullable)
+  - tax: numeric (nullable)
+  - total_amount: numeric
+  - payment_method: character varying
+  - amount_paid: numeric
+  - change_amount: numeric
+  - created_at: timestamp with time zone (nullable)
+One-to-many children: transaction_items
+Foreign keys to: customers, users
+
+Table: users
+Columns:
+  - id: integer (primary key)
+  - username: character varying
+  - email: character varying
+  - password: character varying
+  - created_at: timestamp without time zone (nullable)
+  - updated_at: timestamp without time zone (nullable)
+One-to-many children: appointments, properties, sales, transactions
+
+Output: one page per table, plus nested management for each one-to-many relation.
