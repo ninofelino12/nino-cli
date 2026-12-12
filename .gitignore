@@ -1,0 +1,17 @@
+# Binaries
+felino
+nino-cli
+*.exe
+*.test
+
+# Secrets / local config
+.env
+.felino.json
+.felino.backup.json
+.nino-cli.json
+.nino-cli.backup.json
+.felino/
+.nino-cli/
+
+# Go
+vendor/
